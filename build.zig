@@ -80,6 +80,19 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
+    const activity = b.createModule(.{
+        .root_source_file = b.path("tests/parity/activity.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    activity.addImport("commander", commander_module);
+    const parser = b.addExecutable(.{ .name = "activity-parser", .root_module = activity });
+    const compare = b.addSystemCommand(&.{ "node", "tests/parity/compare.mjs" });
+    compare.addArtifactArg2(parser, .{});
+    compare.setCwd(b.path("."));
+    const parity = b.step("parity", "Compare nested command parsing with Commander 15 and 13.");
+    parity.dependOn(&compare.step);
+
     const build_target: BuildTarget = .{
         .target = target,
         .optimize = optimize,
@@ -154,6 +167,7 @@ fn add_example(
         .target = build_target.target,
         .optimize = build_target.optimize,
     });
+    example_module.addImport("fixture", b.createModule(.{ .root_source_file = b.path("tests/fixture.zig") }));
     example_module.addImport("commander", commander_module);
     const executable = b.addExecutable(.{
         .name = example_name,
@@ -163,9 +177,7 @@ fn add_example(
     examples_step.dependOn(&install_example.step);
 
     const run_example = b.addRunArtifact(executable);
-    if (b.args) |arguments| {
-        run_example.addArgs(arguments);
-    }
+    run_example.addPassthruArgs();
     const run_step = b.step(
         b.fmt("run-example-{s}", .{example_name}),
         b.fmt("Run the {s} example.", .{example_name}),
@@ -207,7 +219,7 @@ const CoverageRun = struct {
 // lines a child runs count.
 //
 fn add_coverage_run(b: *std.Build, test_step: *std.Build.Step, coverage_run: CoverageRun) void {
-    const coverage_path = b.pathFromRoot(coverage_run.coverage_directory);
+    const coverage_path = coverage_run.coverage_directory;
     const merged_path = b.pathJoin(&.{
         coverage_path,
         "merged",
@@ -221,29 +233,37 @@ fn add_coverage_run(b: *std.Build, test_step: *std.Build.Step, coverage_run: Cov
         "-p",
         coverage_path,
     });
+    make_coverage_directory.setCwd(b.path("."));
     const merge_coverage = b.addSystemCommand(&.{
         "kcov",
         "--merge",
         merged_path,
     });
-    var include_paths: [counted_directories.len][]const u8 = undefined;
-    for (&include_paths, counted_directories) |*include_path, directory| {
-        include_path.* = b.pathFromRoot(directory);
-    }
-    const include_path_list = std.mem.join(b.allocator, ",", &include_paths) catch @panic("OOM");
+    merge_coverage.setCwd(b.path("."));
+    // Zig resolves build paths at execution time. Expand only the fixed source
+    // roots. Keep the user-selected report path and executable in separate argv.
+    const filters = comptime blk: {
+        var paths: []const u8 = "";
+        for (counted_directories) |directory| {
+            if (paths.len > 0) paths = paths ++ ",";
+            paths = paths ++ "$PWD/" ++ directory;
+        }
+        break :blk paths;
+    };
     for (coverage_run.counted_tests) |counted_test| {
         const test_report_path = b.pathJoin(&.{
             coverage_path,
             counted_test.name,
         });
         const kcov = b.addSystemCommand(&.{
+            "sh",
+            "-c",
+            "exec kcov --clean --include-path=\"" ++ filters ++ "\" \"$@\"",
             "kcov",
-            "--clean",
-            b.fmt("--include-path={s}", .{include_path_list}),
             "--exclude-pattern=.test.zig",
             test_report_path,
         });
-        kcov.addArtifactArg(counted_test);
+        kcov.addArtifactArg2(counted_test, .{});
         kcov.setCwd(b.path("."));
         kcov.step.dependOn(&make_coverage_directory.step);
         merge_coverage.addArg(test_report_path);
@@ -259,10 +279,9 @@ fn add_coverage_run(b: *std.Build, test_step: *std.Build.Step, coverage_run: Cov
         }),
     });
     const check_coverage = b.addRunArtifact(coverage_check);
-    check_coverage.addArgs(&.{
-        b.pathFromRoot("."),
-        coverage_path,
-    });
+    check_coverage.setCwd(b.path("."));
+    check_coverage.addDirectoryArg2(b.path("."), .{ .make_absolute = true });
+    check_coverage.addArg(coverage_path);
     check_coverage.addArgs(&counted_directories);
     check_coverage.step.dependOn(&merge_coverage.step);
     test_step.dependOn(&check_coverage.step);
@@ -314,6 +333,7 @@ fn add_unit_tests(
         .target = build_target.target,
         .optimize = build_target.optimize,
     });
+    library_test_module.addImport("fixture", b.createModule(.{ .root_source_file = b.path("tests/fixture.zig") }));
     library_test_module.addImport("forked_process", b.createModule(.{
         .root_source_file = b.path("tests/forked_process.zig"),
         .target = build_target.target,
@@ -325,6 +345,7 @@ fn add_unit_tests(
         .target = build_target.target,
         .optimize = build_target.optimize,
     });
+    examples_test_module.addImport("fixture", b.createModule(.{ .root_source_file = b.path("tests/fixture.zig") }));
     examples_test_module.addImport("commander", b.createModule(.{
         .root_source_file = b.path("src/root.zig"),
         .target = build_target.target,

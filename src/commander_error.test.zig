@@ -79,7 +79,7 @@ test "code_text returns the commander.js string for every code" {
             .text = "commander.error",
         },
     };
-    try std.testing.expectEqual(std.meta.fields(ErrorCode).len, cases.len);
+    try std.testing.expectEqual(@typeInfo(ErrorCode).@"enum".field_names.len, cases.len);
     for (cases) |case| {
         try std.testing.expectEqualStrings(case.text, commander_error.code_text(case.code));
     }

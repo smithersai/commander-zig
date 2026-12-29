@@ -1,31 +1,98 @@
-# commander
+# Commander for Zig
 
-The complete solution for Zig command-line interfaces: a port of [commander.js](https://github.com/tj/commander.js), the complete solution for node.js command-line interfaces.
-It keeps the commander.js behaviour, help layout and error messages, so its docs follow the commander.js README section by section, changed only where Zig differs.
+Declare options, arguments and nested commands, then parse them in a native program. Help, validation and error messages follow Commander.js 15.1.0. The library has no runtime dependency on Node or npm.
 
-For information about terms used in this document see: [terminology](docs/terminology.md)
+This is a Zig 0.17.1 fork of [Ashley Davis’s port](https://github.com/ashleydavis/commander-zig/tree/737cf11a3d529780b93e222eb275fd82b35e0d23). The [changelog](CHANGELOG.md) covers the changes. The supported test environment is x86-64 Linux. Start with Git and Zig 0.17.1. The JavaScript comparison also needs Node 24.22.2 and npm.
 
-## Installation
+## Try the parser
 
-Add the library to your project's `build.zig.zon` from git, locked to a commit:
+In an empty working directory, run the following commands.
 
 ```sh
-zig fetch --save git+https://github.com/<owner>/<repo>#<commit>
+git clone https://github.com/smithersai/commander-zig.git
+cd commander-zig
+zig version
+zig build run-example-split -- -s - --first a-b-c
 ```
 
-Then import its module in your `build.zig`:
+Expect Zig `0.17.1` and one line of output from the example.
+
+```text
+[ 'a' ]
+```
+
+The first `--` tells Zig where the program arguments begin. The command also installs the example, so you can check a bad option without another build.
+
+```sh
+./zig-out/bin/split -s - --fits a-b-c
+```
+
+Expect exit status 1, empty stdout and this diagnostic on stderr.
+
+```text
+error: unknown option '--fits'
+(Did you mean --first?)
+```
+
+Confirm recovery with `./zig-out/bin/split --separator=, a,b,c`. It should exit successfully and print `[ 'a', 'b', 'c' ]`.
+
+## Use the library in a project
+
+Create a sibling directory for the consumer. Keep this clone in place while building it.
+
+```sh
+cd ..
+mkdir greeting
+cd greeting
+zig init
+```
+
+Add the following entry to the `.dependencies` block in the consumer's `build.zig.zon`.
 
 ```zig
-const commander_dependency = b.dependency("commander", .{
-    .target = target,
-    .optimize = optimize,
-});
-exe.root_module.addImport("commander", commander_dependency.module("commander"));
+.commander = .{ .path = "../commander-zig" },
 ```
 
-The library needs Zig 0.16.0 or later.
+In `build.zig`, insert these lines immediately after the declaration of `exe`.
 
-## Quick Start
+```zig
+const dep = b.dependency("commander", .{ .target = target, .optimize = optimize });
+exe.root_module.addImport("commander", dep.module("commander"));
+```
+
+Replace `src/main.zig` with this program.
+
+```zig
+const std = @import("std");
+const cli = @import("commander");
+
+pub fn main(init: std.process.Init) !void {
+    const argv = try init.minimal.args.toSlice(init.arena.allocator());
+    var out_buffer: [1024]u8 = undefined;
+    var err_buffer: [1024]u8 = undefined;
+    var out = std.Io.File.stdout().writer(init.io, &out_buffer);
+    var err = std.Io.File.stderr().writer(init.io, &err_buffer);
+    var app: cli.Command = .{};
+    defer app.deinit(init.gpa);
+    app.output = .{ .out = &out.interface, .err = &err.interface };
+    _ = app.required_option(init.gpa, "-n, --name <person>", "Who to greet", .{});
+    _ = try app.parse(init.gpa, init.io, argv, .{});
+    try out.interface.print("Hello, {s}!\n", .{app.get_option_value("name").?.string});
+    try out.interface.flush();
+}
+```
+
+Run `zig build run -- -n Ada` and expect `Hello, Ada!` on stdout. Change `Hello,` to `Welcome,` in the program and run `zig build run -- --name=Ada`. Expect `Welcome, Ada!`. Restore the original source and repeat the first command to verify the rollback.
+
+If Zig cannot find the module, check the sibling directory and the module name in both build files. A change of compiler can also require rebuilding the executable. To remove this example, leave the scratch project, remove only the `greeting` directory you created, and return to `commander-zig`.
+
+## Compatibility
+
+The [comparison](tests/parity/compare.mjs) exercises a nested activity-list command. It checks option values, their order and source, action counts, arguments, both output streams, error codes and exit status. It includes a second parse on the same program. Commander 13.1.0 differs on excess arguments and the treatment of a trailing `-5`. Keep older callers on their existing parser until those differences are resolved.
+
+Actions and hooks are synchronous. Standalone executable subcommands are unsupported. See [API mapping and limits](docs/faithfulness.md) before porting a handler. The comparisons exercise parsing only. They never contact an application server.
+
+## Example walkthroughs
 
 You write code to describe your command line interface.
 Commander looks after parsing the arguments into options and command-arguments,
@@ -76,7 +143,7 @@ pub fn main(init: std.process.Init) !void {
     try stdout.flush();
 }
 
-// ...print_split, which prints the substrings as a JavaScript array, is in the example file...
+// ...print_split, which prints the substrings as a JavaScript array, is in examples/split_output.zig...
 ```
 
 ```console
@@ -173,16 +240,23 @@ More samples can be found in the [examples](examples/) directory. `zig build exa
 
 ## Testing
 
-```sh
-zig build test
-```
-
-Coverage, which fails below 100% of the lines of `src/`, `examples/` and `tools/` (needs [kcov](https://github.com/SimonKagstrom/kcov); see [docs/coverage.md](docs/coverage.md)):
+From the repository root, run the native suite in both modes and the independent parser comparison.
 
 ```sh
-zig build test -Dcoverage=tmp/coverage
+zig build test --summary all
+zig build test -Doptimize=ReleaseSafe --summary all
+npm ci --prefix tests/parity --ignore-scripts --no-fund --no-audit
+zig build parity
 ```
+
+Expect 608 tests to pass without skips in each mode on x86-64 Linux. The comparison prints the following line.
+
+```text
+Matched 35 Commander 15 parses and verified 3 differences from Commander 13
+```
+
+[Maintainer instructions](docs/development.md) include the optional [kcov check](docs/coverage.md). To clean up after the walkthrough in a fresh clone, remove `tests/parity/node_modules`, `.zig-cache` and `zig-out`. Check that `git status --short` is empty.
 
 ## License
 
-MIT, as commander.js. See [LICENSE](LICENSE).
+[MIT](LICENSE). This fork retains the original license and commit history.

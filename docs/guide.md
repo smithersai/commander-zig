@@ -1431,6 +1431,6 @@ There is more information available about:
 
 ## Support
 
-The port needs Zig 0.16.0 or later, the `minimum_zig_version` in [build.zig.zon](../build.zig.zon).
+The port needs Zig 0.17.1, the `minimum_zig_version` in [build.zig.zon](../build.zig.zon).
 
 It follows commander.js at the commit recorded in [upgrading.md](upgrading.md).

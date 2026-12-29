@@ -68,6 +68,7 @@
 // The usage line is wrapped above; the program prints it on one line.
 //
 
+const repeat = @import("fixture").repeat;
 const std = @import("std");
 const builtin = @import("builtin");
 const commander = @import("commander");
@@ -154,10 +155,10 @@ pub fn main(init: std.process.Init) !void {
     help.style_argument_text = style_yellow;
     help.style_subcommand_text = style_blue;
 
-    _ = program.description("program description " ** 10);
+    _ = program.description(repeat("program description ", 10));
     _ = program
         .option(gpa, "-s", "short description", .{})
-        .option(gpa, "--long <number>", "long description " ** 10, .{})
+        .option(gpa, "--long <number>", repeat("long description ", 10), .{})
         .option(gpa, "--color", "force color output", .{})
         .option(gpa, "--no-color", "disable color output", .{});
 
@@ -168,7 +169,7 @@ pub fn main(init: std.process.Init) !void {
         },
     });
 
-    _ = program.command(gpa, "esses", .{}).description("sssss " ** 33);
+    _ = program.command(gpa, "esses", .{}).description(repeat("sssss ", 33));
 
     _ = program.command(gpa, "print", .{})
         .description("print files")

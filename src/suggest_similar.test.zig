@@ -2,6 +2,7 @@
 // Tests for suggest_similar.zig.
 //
 
+const repeat = @import("fixture").repeat;
 const std = @import("std");
 const suggest_similar_module = @import("suggest_similar.zig");
 
@@ -320,7 +321,7 @@ test "edit_distance counts each kind of edit" {
 // Method: compare two long words that differ only after the limit, and two that differ before it.
 //
 test "edit_distance compares long words on their first bytes" {
-    const prefix = "a" ** suggest_similar_module.max_word_length;
+    const prefix = repeat("a", suggest_similar_module.max_word_length);
     try std.testing.expectEqual(
         @as(usize, 0),
         suggest_similar_module.edit_distance(prefix ++ "xyz", prefix ++ "q"),

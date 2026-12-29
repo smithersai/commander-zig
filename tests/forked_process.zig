@@ -120,14 +120,14 @@ pub fn run_forked(
 
     try read_pipes(gpa, &pipes, &stdout, &stderr);
 
-    var status: u32 = 0;
+    var status: i32 = 0;
     try check_system_call(linux.waitpid(@intCast(fork_result), &status, 0));
     const stdout_owned = try stdout.toOwnedSlice(gpa);
     errdefer gpa.free(stdout_owned);
 
     const stderr_owned = try stderr.toOwnedSlice(gpa);
     return .{
-        .term = term_from_status(status),
+        .term = term_from_status(@bitCast(status)),
         .stdout = stdout_owned,
         .stderr = stderr_owned,
     };

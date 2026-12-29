@@ -36,6 +36,7 @@
 //
 //
 
+const repeat = @import("fixture").repeat;
 const std = @import("std");
 const commander = @import("commander");
 const output_color = @import("output_color.zig");
@@ -75,7 +76,7 @@ pub fn main(init: std.process.Init) !void {
     _ = program
         .option(gpa, "-s", "short flag", .{})
         .option(gpa, "-f, --flag", "short and long flag", .{})
-        .option(gpa, "--long <number>", "l " ** 100, .{});
+        .option(gpa, "--long <number>", repeat("l ", 100), .{});
 
     //
     // The commander.js example declares these two as stand-alone executable subcommands in one
@@ -83,7 +84,7 @@ pub fn main(init: std.process.Init) !void {
     // support them, so they are declared as subcommands, one statement each, and their help is
     // the same.
     //
-    _ = program.command(gpa, "sub1", .{}).description("sssss " ** 33);
+    _ = program.command(gpa, "sub1", .{}).description(repeat("sssss ", 33));
     _ = program.command(gpa, "sub2", .{}).description("subcommand 2 description");
 
     _ = try program.parse(gpa, init.io, argv, .{});

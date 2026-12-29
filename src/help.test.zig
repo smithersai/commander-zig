@@ -5,6 +5,7 @@
 // the same way and lets each method be replaced the same way.
 //
 
+const repeat = @import("fixture").repeat;
 const std = @import("std");
 const arg_parser_module = @import("arg_parser.zig");
 const argument_module = @import("argument.zig");
@@ -1015,22 +1016,22 @@ test "minimum width to wrap" {
     };
     const cases = [_]Case{
         .{
-            .description = "x " ** 110,
+            .description = repeat("x ", 110),
             .width = 100,
             .min_width_to_wrap = 40,
-            .expected = "\n" ++ "x " ** 49 ++ "x\n" ++ "x " ** 49 ++ "x\n" ++ "x " ** 9 ++ "x\n",
+            .expected = "\n" ++ repeat("x ", 49) ++ "x\n" ++ repeat("x ", 49) ++ "x\n" ++ repeat("x ", 9) ++ "x\n",
         },
         .{
-            .description = "x " ** 50,
+            .description = repeat("x ", 50),
             .width = 30,
             .min_width_to_wrap = 40,
-            .expected = "x " ** 50,
+            .expected = repeat("x ", 50),
         },
         .{
-            .description = "x " ** 40,
+            .description = repeat("x ", 40),
             .width = 30,
             .min_width_to_wrap = 20,
-            .expected = "\n" ++ "x " ** 14 ++ "x\n" ++ "x " ** 14 ++ "x\n" ++ "x " ** 9 ++ "x\n",
+            .expected = "\n" ++ repeat("x ", 14) ++ "x\n" ++ repeat("x ", 14) ++ "x\n" ++ repeat("x ", 9) ++ "x\n",
         },
     };
     for (cases) |case| {
@@ -1093,9 +1094,9 @@ test "box_wrap breaks lines at whitespace" {
         "123 567 901 345 789 123 567 901 345 789 123\n567 901",
     );
 
-    const text = "X" ** 39 ++ " 1 2 3";
-    try expect_wrapped(gpa, text, 40, "X" ** 39 ++ "\n1 2 3");
-    try expect_wrapped(gpa, text, 41, "X" ** 39 ++ " 1\n2 3");
+    const text = repeat("X", 39) ++ " 1 2 3";
+    try expect_wrapped(gpa, text, 40, repeat("X", 39) ++ "\n1 2 3");
+    try expect_wrapped(gpa, text, 41, repeat("X", 39) ++ " 1\n2 3");
 }
 
 //
@@ -1108,9 +1109,9 @@ test "box_wrap ignores escape sequences when measuring" {
     const underlined_text = "\x1b[4mXYZ\x1b[24m";
     try expect_wrapped(
         gpa,
-        underlined_text ++ " ABC" ** 19,
+        underlined_text ++ repeat(" ABC", 19),
         44,
-        underlined_text ++ " " ++ "ABC " ** 9 ++ "ABC\n" ++ "ABC " ** 8 ++ "ABC",
+        underlined_text ++ " " ++ repeat("ABC ", 9) ++ "ABC\n" ++ repeat("ABC ", 8) ++ "ABC",
     );
 }
 
@@ -1120,8 +1121,8 @@ test "box_wrap ignores escape sequences when measuring" {
 //
 test "box_wrap keeps words longer than the width whole" {
     const gpa = testing.allocator;
-    try expect_wrapped(gpa, "abc" ** 20, 40, "abc" ** 20);
-    try expect_wrapped(gpa, "xyz " ++ "abc" ** 20, 40, "xyz\n" ++ "abc" ** 20);
+    try expect_wrapped(gpa, repeat("abc", 20), 40, repeat("abc", 20));
+    try expect_wrapped(gpa, "xyz " ++ repeat("abc", 20), 40, "xyz\n" ++ repeat("abc", 20));
 }
 
 //
@@ -1131,7 +1132,7 @@ test "box_wrap keeps words longer than the width whole" {
 //
 test "box_wrap leaves text unwrapped below the minimum width" {
     const gpa = testing.allocator;
-    const text = " x" ** 8 ++ " yy" ** 6;
+    const text = repeat(" x", 8) ++ repeat(" yy", 6);
     try expect_wrapped(gpa, text, 14, text);
 
     const helper: Help = .{
@@ -1149,7 +1150,7 @@ test "box_wrap leaves text unwrapped below the minimum width" {
 fn wrap_on_both_paths(gpa: Allocator) !void {
     try expect_wrapped(gpa, "one two\nthree four five six seven eight nine", 40, "one two\n" ++
         "three four five six seven eight nine");
-    try expect_wrapped(gpa, "X" ** 39 ++ " 1 2 3", 40, "X" ** 39 ++ "\n1 2 3");
+    try expect_wrapped(gpa, repeat("X", 39) ++ " 1 2 3", 40, repeat("X", 39) ++ "\n1 2 3");
     try expect_wrapped(gpa, "short", 10, "short");
 }
 
@@ -1509,13 +1510,13 @@ fn subcommand_term_with_long_argument(gpa: Allocator) !void {
     };
     defer program.deinit(gpa);
 
-    _ = program.argument(gpa, "<" ++ "a" ** 300 ++ ">", "", .{});
+    _ = program.argument(gpa, "<" ++ repeat("a", 300) ++ ">", "", .{});
     try program.check_definition();
     const helper: Help = .{};
     const term = try helper.subcommand_term(gpa, &helper, &program);
     defer gpa.free(term);
 
-    try testing.expectEqualStrings("program <" ++ "a" ** 300 ++ ">", term);
+    try testing.expectEqualStrings("program <" ++ repeat("a", 300) ++ ">", term);
 }
 
 //
@@ -1625,9 +1626,9 @@ test "format help building blocks" {
 //
 test "box_wrap treats Unicode as JavaScript does" {
     const gpa = testing.allocator;
-    try expect_wrapped(gpa, "X" ** 20 ++ "\u{a0}" ++ "Y" ** 20, 40, "X" ** 20 ++ "\n" ++ "Y" ** 20);
-    const ideographic = "X" ** 20 ++ "\u{3000}" ++ "Y" ** 19;
+    try expect_wrapped(gpa, repeat("X", 20) ++ "\u{a0}" ++ repeat("Y", 20), 40, repeat("X", 20) ++ "\n" ++ repeat("Y", 20));
+    const ideographic = repeat("X", 20) ++ "\u{3000}" ++ repeat("Y", 19);
     try expect_wrapped(gpa, ideographic, 40, ideographic);
-    try expect_wrapped(gpa, "😀" ** 19 ++ " ab", 40, "😀" ** 19 ++ "\nab");
-    try expect_wrapped(gpa, "😀" ** 19 ++ " a", 40, "😀" ** 19 ++ " a");
+    try expect_wrapped(gpa, repeat("😀", 19) ++ " ab", 40, repeat("😀", 19) ++ "\nab");
+    try expect_wrapped(gpa, repeat("😀", 19) ++ " a", 40, repeat("😀", 19) ++ " a");
 }

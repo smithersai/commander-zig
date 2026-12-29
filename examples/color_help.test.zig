@@ -8,9 +8,7 @@ const forked_main = @import("forked_main");
 const color_help = @import("color_help.zig");
 
 test "color_help --help" {
-    try forked_main.expect_main_run(color_help.main, &.{
-        .args = &.{ "color_help", "--help" },
-        .stdout =
+    const plain =
         \\Usage: color_help [options] [command]
         \\
         \\program description program description program description program description
@@ -36,7 +34,16 @@ test "color_help --help" {
         \\
         \\This is additional help text.
         \\
-        ,
+        ;
+    try forked_main.expect_main_run(color_help.main, &.{
+        .args = &.{ "color_help", "--help" },
+        .stdout = plain,
+    });
+    // A colour-capable TERM must not put escape sequences into piped output.
+    try forked_main.expect_main_run(color_help.main, &.{
+        .args = &.{ "color_help", "--help" },
+        .environment = &.{.{ .name = "TERM", .value = "xterm-256color" }},
+        .stdout = plain,
     });
 }
 

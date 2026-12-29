@@ -4,14 +4,12 @@
 
     // The version of this port. It moves independently of the commander.js version it follows,
     // which docs/upgrading.md records.
-    .version = "0.1.0",
+    .version = "0.2.0",
 
-    // The oldest compiler this builds with. Zig 0.16 moved writers under std.Io, which this
-    // library takes for its output.
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
 
-    // Identifies the package to the build system. Generated once and never changed.
-    .fingerprint = 0x42d318ba694cd066,
+    // Identifies the package to the build system. The fork has its own identity.
+    .fingerprint = 0x42d318bae0cd3d17,
 
     .dependencies = .{},
 
@@ -20,7 +18,21 @@
         "build.zig",
         "build.zig.zon",
         "src",
+        "examples",
+        "tools",
+        "tests/fixture.zig",
+        "tests/forked_process.zig",
+        "tests/forked_process.test.zig",
+        "tests/forked_main.zig",
+        "tests/forked_main.test.zig",
+        "tests/unit_tests.zig",
+        "tests/parity/activity.zig",
+        "tests/parity/compare.mjs",
+        "tests/parity/package.json",
+        "tests/parity/package-lock.json",
+        "docs",
         "README.md",
+        "CHANGELOG.md",
         "LICENSE",
     },
 }

@@ -334,3 +334,18 @@ test "reopen_styles reopens a style across a line break" {
 test "reopen_styles frees its memory when an allocation fails" {
     try testing.checkAllAllocationFailures(testing.allocator, reopen_bold_lines, .{});
 }
+
+test "supports_color uses the terminal capabilities when there is no override" {
+    if (@import("builtin").os.tag != .linux) return error.SkipZigTest;
+    const terminal = try std.Io.Dir.openFileAbsolute(testing.io, "/dev/ptmx", .{
+        .mode = .read_write,
+    });
+    defer terminal.close(testing.io);
+    var env: std.process.Environ.Map = .init(testing.allocator);
+    defer env.deinit();
+    const args: []const []const u8 = &.{"color_help_replacement"};
+    try env.put("TERM", "xterm-256color");
+    try testing.expect(try color_help_replacement.supports_color(testing.io, terminal, &env, args));
+    try env.put("TERM", "dumb");
+    try testing.expect(!try color_help_replacement.supports_color(testing.io, terminal, &env, args));
+}

@@ -4,6 +4,7 @@
 // ends with.
 //
 
+const repeat = @import("fixture").repeat;
 const std = @import("std");
 const commander = @import("commander");
 const forked_main = @import("forked_main");
@@ -107,9 +108,9 @@ test "format_manual_item wraps to 80 columns without a help width" {
     const item = try man_style_help.format_manual_item(testing.allocator, &help, .{
         .term = "-s",
         .term_width = 2,
-        .description = "word " ** 15 ++ "last",
+        .description = repeat("word ", 15) ++ "last",
     });
     defer testing.allocator.free(item);
 
-    try testing.expectEqualStrings("  -s\n      " ++ "word " ** 14 ++ "word\n      last\n", item);
+    try testing.expectEqualStrings("  -s\n      " ++ repeat("word ", 14) ++ "word\n      last\n", item);
 }

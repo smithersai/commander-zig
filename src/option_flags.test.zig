@@ -2,6 +2,7 @@
 // Tests for option_flags.zig.
 //
 
+const repeat = @import("fixture").repeat;
 const std = @import("std");
 const option_flags = @import("option_flags.zig");
 
@@ -195,7 +196,7 @@ test "split_option_flags accepts supported flags" {
 // Method: split a short and long flag followed by more placeholder words than the limit.
 //
 test "split_option_flags stops reading at max_flag_words" {
-    const flags_text = "-p, --port" ++ " <x>" ** (option_flags.max_flag_words + 4);
+    const flags_text = "-p, --port" ++ repeat(" <x>", option_flags.max_flag_words + 4);
     const flags = try option_flags.split_option_flags(flags_text);
     try std.testing.expectEqualStrings("-p", flags.short.?);
     try std.testing.expectEqualStrings("--port", flags.long.?);

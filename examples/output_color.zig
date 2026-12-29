@@ -273,7 +273,7 @@ pub fn is_color_term(term: []const u8) bool {
 pub fn is_color_term_pattern(term: []const u8) bool {
     const contained = [_][]const u8{ "ansi", "color", "linux", "direct" };
     for (contained) |part| {
-        if (std.ascii.indexOfIgnoreCase(term, part) != null) {
+        if (std.ascii.findIgnoreCase(term, part) != null) {
             return true;
         }
     }

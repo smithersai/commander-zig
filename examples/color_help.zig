@@ -49,6 +49,7 @@
 //     ^[[32m-h, --help^[[39m      ^[[3mdisplay help for command^[[23m
 //
 
+const repeat = @import("fixture").repeat;
 const std = @import("std");
 const commander = @import("commander");
 const output_color = @import("output_color.zig");
@@ -104,10 +105,10 @@ pub fn main(init: std.process.Init) !void {
         .style_subcommand_text = style_blue,
     });
 
-    _ = program.description("program description " ** 10);
+    _ = program.description(repeat("program description ", 10));
     _ = program
         .option(gpa, "-s", "short description", .{})
-        .option(gpa, "--long <number>", "long description " ** 10, .{});
+        .option(gpa, "--long <number>", repeat("long description ", 10), .{});
 
     var after_text: []const u8 = "\nThis is additional help text.";
     if (stdout_has_colors) {
@@ -117,7 +118,7 @@ pub fn main(init: std.process.Init) !void {
         .text = after_text,
     });
 
-    _ = program.command(gpa, "esses", .{}).description("sssss " ** 33);
+    _ = program.command(gpa, "esses", .{}).description(repeat("sssss ", 33));
 
     _ = program.command(gpa, "print", .{})
         .description("print files")

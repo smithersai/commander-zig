@@ -4,7 +4,7 @@ The port's version is the `version` in [build.zig.zon](../build.zig.zon), a [Sem
 
 The port has no release schedule. It builds with the Zig version in the `minimum_zig_version` of `build.zig.zon`, or a newer one.
 
-The port has no release notes or changelog of its own. It follows commander.js at the commit recorded in [upgrading.md](upgrading.md). The [commander.js changelog](https://github.com/tj/commander.js/blob/HEAD/CHANGELOG.md) lists the changes up to that commit. The `/upgrade-commander` command brings the port up to a newer commander.js commit and records the new commit, as [upgrading.md](upgrading.md) describes.
+See the [fork changelog](../CHANGELOG.md) for compiler and behavior changes. It follows commander.js at the commit recorded in [upgrading.md](upgrading.md). The [commander.js changelog](https://github.com/tj/commander.js/blob/HEAD/CHANGELOG.md) lists the changes up to that commit. The `/upgrade-commander` command brings the port up to a newer commander.js commit and records the new commit, as [upgrading.md](upgrading.md) describes.
 
 The port has no maintenance versions or support window.
 

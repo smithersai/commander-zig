@@ -1,0 +1,62 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install Zig 0.17.1
+        run: |
+          curl -fsSL --retry 3 https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz -o "$RUNNER_TEMP/zig.tar.xz"
+          echo "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  $RUNNER_TEMP/zig.tar.xz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/zig"
+          tar -xf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP/zig" --strip-components=1
+          echo "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Pin the reference runtime
+        run: |
+          curl -fsSL --retry 3 https://nodejs.org/dist/v24.22.2/node-v24.22.2-linux-x64.tar.xz -o "$RUNNER_TEMP/node.tar.xz"
+          echo "48cc0e21e048790e54c0cf5749c2725005313d652651c40b7a21feb9697aaf75  $RUNNER_TEMP/node.tar.xz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/node"
+          tar -xf "$RUNNER_TEMP/node.tar.xz" -C "$RUNNER_TEMP/node" --strip-components=1
+          echo "$RUNNER_TEMP/node/bin" >> "$GITHUB_PATH"
+      - name: Verify the compiler, examples and native test suite
+        run: |
+          set -euo pipefail
+          test "$(zig version)" = 0.17.1
+          zig fmt --check build.zig build.zig.zon tools tests/parity tests/fixture.zig examples/split_output.zig
+          zig build test --summary all
+          zig build test -Doptimize=ReleaseSafe --summary all
+          zig build examples --summary all
+          diff -u <(echo "[ 'a' ]") <(zig build run-example-split -- -s - --first a-b-c)
+          diff -u <(echo "[ 'a', 'b', 'c' ]") <(./zig-out/bin/string_util split --separator=- a-b-c)
+      - name: Compare nested commands with both npm versions
+        run: |
+          test "$(node --version)" = v24.22.2
+          npm ci --prefix tests/parity --ignore-scripts --no-fund --no-audit
+          zig build parity
+      - name: Build the pinned coverage tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake g++ binutils-dev libcurl4-openssl-dev zlib1g-dev libdw-dev libiberty-dev libssl-dev pkg-config libelf-dev
+          tool="$RUNNER_TEMP/kcov"
+          revision=be7ab35ce166b78ac6ba4477b16fdd1b7c70a9c3
+          git init -q "$tool"
+          git -C "$tool" fetch --no-tags --depth 1 https://github.com/SimonKagstrom/kcov.git "$revision"
+          git -C "$tool" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$tool" rev-parse HEAD)" = "$revision"
+          cmake -S "$tool" -B "$tool/build" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/coverage"
+          cmake --build "$tool/build" -j 3
+          cmake --install "$tool/build"
+          echo "$RUNNER_TEMP/coverage/bin" >> "$GITHUB_PATH"
+      - name: Check all instrumented library, example and tool lines
+        run: |
+          cd tests
+          zig build test -Dcoverage=tmp/coverage --summary all
+          test -f ../tmp/coverage/merged/kcov-merged/cobertura.xml

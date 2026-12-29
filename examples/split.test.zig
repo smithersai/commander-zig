@@ -87,3 +87,17 @@ test "split -s '' --first abc" {
         ,
     });
 }
+
+test "an empty separator splits UTF-16 units without breaking UTF-8 output" {
+    try forked_main.expect_main_run(split.main, &.{
+        .args = &.{ "split", "-s", "", "é猫🚀" },
+        .stdout = "[ 'é', '猫', '\\ud83d', '\\ude80' ]\n",
+    });
+}
+
+test "invalid bytes in an empty-separator argument never reach the terminal" {
+    try forked_main.expect_main_run(split.main, &.{
+        .args = &.{ "split", "--separator=", "\xff" },
+        .stdout = "[ '�' ]\n",
+    });
+}

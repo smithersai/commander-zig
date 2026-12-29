@@ -115,3 +115,10 @@ test "string_util split --separator= --first abc" {
         ,
     });
 }
+
+test "empty separator and first preserve one JavaScript code unit" {
+    try forked_main.expect_main_run(string_util.main, &.{
+        .args = &.{ "string_util", "split", "--separator=", "--first", "🚀z" },
+        .stdout = "[ '\\ud83d' ]\n",
+    });
+}

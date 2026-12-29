@@ -63,67 +63,8 @@ pub fn main(init: std.process.Init) !void {
     try stdout.flush();
 }
 
-//
-// Prints the substrings of `text` between each `separator` as a JavaScript array, the way
-// `console.log` shows the result of `String.split`, so the output matches the commander.js
-// example. A null separator keeps `text` whole and an empty one splits it into single characters.
-// `limit` stops after that many substrings when set.
-//
-pub fn print_split(
-    writer: *std.Io.Writer,
-    text: []const u8,
-    separator: ?[]const u8,
-    limit: ?usize,
-) std.Io.Writer.Error!void {
-    var count: usize = 0;
-    const count_max = limit orelse std.math.maxInt(usize);
-    try writer.writeByte('[');
-    if (separator) |separator_text| {
-        if (separator_text.len == 0) {
-            for (0..text.len) |index| {
-                if (count == count_max) {
-                    break;
-                }
-                try write_list_item(writer, text[index .. index + 1], count);
-                count += 1;
-            }
-        } else {
-            var pieces = std.mem.splitSequence(u8, text, separator_text);
-            while (pieces.next()) |piece| {
-                if (count == count_max) {
-                    break;
-                }
-                try write_list_item(writer, piece, count);
-                count += 1;
-            }
-        }
-    } else {
-        if (count_max > 0) {
-            try write_list_item(writer, text, count);
-            count += 1;
-        }
-    }
-    if (count > 0) {
-        try writer.writeByte(' ');
-    }
-    try writer.writeAll("]\n");
-    assert(count <= count_max);
-}
-
-//
-// Writes one string of a JavaScript array as `console.log` shows it: quoted, and after a comma
-// unless it is the first, whose position `index` gives.
-//
-pub fn write_list_item(
-    writer: *std.Io.Writer,
-    item: []const u8,
-    index: usize,
-) std.Io.Writer.Error!void {
-    if (index > 0) {
-        try writer.writeByte(',');
-    }
-    try writer.print(" '{s}'", .{item});
-}
+pub const print_split = @import("split_output.zig").print_split;
+pub const write_list_item = @import("split_output.zig").write_list_item;
 
 test {
     _ = @import("split.test.zig");

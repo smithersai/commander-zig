@@ -60,8 +60,11 @@ pub fn check_coverage(
         return 1;
     }
     const coverage_directory = arguments[1];
+    // Zig may render b.path(".") as an absolute path ending in "/.".
+    // kcov always writes the project directory without that suffix.
+    const root = arguments[0];
     const report_layout: ReportLayout = .{
-        .project_root = arguments[0],
+        .project_root = if (std.mem.endsWith(u8, root, "/.")) root[0 .. root.len - 2] else root,
         .counted_directories = arguments[2..],
     };
 
@@ -405,6 +408,7 @@ pub fn print_coverage(
     counted_directories: []const []const u8,
     index_path: []const u8,
 ) !bool {
+    var all_present = true;
     var run_count_total: u32 = 0;
     for (counted_directories, 0..) |directory, directory_index| {
         var line_count: u32 = 0;
@@ -418,6 +422,10 @@ pub fn print_coverage(
             }
         }
         assert(run_count <= line_count);
+        if (line_count == 0) {
+            try output.print("No instrumented lines in {s}/. Check the kcov include paths.\n", .{directory});
+            all_present = false;
+        }
         run_count_total += run_count;
         try output.print("Lines of {s}/ run by the unit tests: {d} of {d}.\n", .{
             directory,
@@ -439,7 +447,7 @@ pub fn print_coverage(
         try output.writeAll("The report lists no lines, so kcov counted no code.\n");
         return false;
     }
-    return is_complete;
+    return all_present and is_complete;
 }
 
 test {

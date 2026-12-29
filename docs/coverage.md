@@ -6,7 +6,7 @@ The unit tests must run every line of `src/`, `examples/` and `tools/`. `zig bui
 zig build test -Dcoverage=tmp/coverage
 ```
 
-`<directory>` is relative to the root of the repository. `zig build test` without the option runs the same tests without kcov.
+A relative `<directory>` starts at the repository root even if the build is launched from a subdirectory. Use a fresh directory for a measurement. A missing source directory or an empty report fails the check. Counts reflect executable lines present in the compiler's line table. Uncompiled declarations cannot contribute to the total. `zig build test` without the option runs the same tests without kcov.
 
 ## What is counted
 

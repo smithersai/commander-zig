@@ -2,6 +2,7 @@
 // Tests for arg_parser.zig.
 //
 
+const repeat = @import("fixture").repeat;
 const std = @import("std");
 const arg_parser_module = @import("arg_parser.zig");
 const value_module = @import("value.zig");
@@ -42,7 +43,7 @@ test "Diagnostic.reject keeps a long message whole" {
     var diagnostic: Diagnostic = .{};
     defer diagnostic.deinit(gpa);
 
-    const long_text = "y" ** 1000;
+    const long_text = repeat("y", 1000);
     const rejection = diagnostic.reject(gpa, "{s}", .{long_text});
     try std.testing.expectEqual(error.InvalidArgument, rejection);
     try std.testing.expectEqualStrings(long_text, diagnostic.message());
@@ -140,8 +141,8 @@ test "integer parses as parseInt does" {
         .{ "\u{3000}-7", "-7" },
         .{ "- 5", "NaN" },
         .{ "\u{2028} 3", "3" },
-        .{ "1" ** 400, "Infinity" },
-        .{ "-" ++ "1" ** 400, "-Infinity" },
+        .{ repeat("1", 400), "Infinity" },
+        .{ "-" ++ repeat("1", 400), "-Infinity" },
     });
 }
 

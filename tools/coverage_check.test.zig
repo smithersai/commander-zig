@@ -562,6 +562,36 @@ test "check_coverage returns 0 only when every line is run" {
     );
 }
 
+test "check_coverage accepts the absolute dot path Zig passes to a build step" {
+    var directory = try make_coverage_directory(complete_report);
+    defer directory.cleanup();
+    var output: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer output.deinit();
+
+    try testing.expectEqual(@as(u8, 0), try run_check_coverage(&.{
+        "/project/.",
+        directory.path,
+        "src",
+        "examples",
+    }, &output));
+}
+
+test "check_coverage rejects a report missing a counted directory" {
+    var directory = try make_coverage_directory(complete_report);
+    defer directory.cleanup();
+    var output: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer output.deinit();
+
+    try testing.expectEqual(@as(u8, 1), try run_check_coverage(&.{
+        "/project",
+        directory.path,
+        "src",
+        "examples",
+        "tools",
+    }, &output));
+    try testing.expect(std.mem.find(u8, output.written(), "No instrumented lines in tools/") != null);
+}
+
 //
 // Goal: too few arguments, a missing report and a report this cannot read each give 1 and a
 // message.
@@ -656,7 +686,7 @@ test "main prints the check and exits with its code" {
     var coverage_directory = try make_coverage_directory(incomplete_report);
     defer coverage_directory.cleanup();
 
-    const coverage_path = try testing.allocator.dupeZ(u8, coverage_directory.path);
+    const coverage_path = try testing.allocator.dupeSentinel(u8, coverage_directory.path, 0);
     defer testing.allocator.free(coverage_path);
 
     const arguments = [_][*:0]const u8{
@@ -688,14 +718,14 @@ test "main prints the check and exits with its code" {
         try output.appendSlice(testing.allocator, buffer[0..byte_count]);
         byte_count = try std.posix.read(pipe[0], &buffer);
     }
-    var status: u32 = 0;
+    var status: i32 = 0;
     try testing.expectEqual(linux.E.SUCCESS, linux.errno(linux.waitpid(
         @intCast(fork_result),
         &status,
         0,
     )));
-    try testing.expect(linux.W.IFEXITED(status));
-    try testing.expectEqual(@as(u32, 1), linux.W.EXITSTATUS(status));
+    try testing.expect(linux.W.IFEXITED(@bitCast(status)));
+    try testing.expectEqual(@as(u32, 1), linux.W.EXITSTATUS(@bitCast(status)));
     try testing.expect(std.mem.startsWith(
         u8,
         output.items,

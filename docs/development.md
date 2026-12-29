@@ -1,6 +1,6 @@
 # Development
 
-How the library is laid out and how to test it and measure its coverage. The tool versions are pinned in `mise.toml` (Zig 0.16.0).
+How the library is laid out and how to test it and measure its coverage. The tool versions are pinned in `mise.toml` (Zig 0.17.1).
 
 ## Layout
 
@@ -72,4 +72,4 @@ zig build test -Dcoverage=tmp/coverage
 
 ## Code style
 
-Lines are at most 100 columns. `zig fmt` is not used, because it joins lines that are wrapped on purpose.
+Keep the existing line breaks in the ported help fixtures. The Zig formatter joins some expected strings into lines over 2,000 characters long. Run `zig fmt --check build.zig build.zig.zon tools tests/parity tests/fixture.zig examples/split_output.zig` for the build and new support code.

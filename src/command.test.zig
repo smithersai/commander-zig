@@ -4,6 +4,7 @@
 // port behaves and reports the same way.
 //
 
+const repeat = @import("fixture").repeat;
 const std = @import("std");
 const builtin = @import("builtin");
 const arg_parser_module = @import("arg_parser.zig");
@@ -2888,7 +2889,7 @@ fn usage_with_long_argument(gpa: Allocator) !void {
     };
     defer program.deinit(gpa);
 
-    _ = program.argument(gpa, "<" ++ "a" ** 300 ++ ">", "", .{});
+    _ = program.argument(gpa, "<" ++ repeat("a", 300) ++ ">", "", .{});
     try program.check_definition();
     const text = try program.get_usage(gpa);
     defer gpa.free(text);
