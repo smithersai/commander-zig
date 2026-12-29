@@ -142,7 +142,7 @@ pub fn main(init: std.process.Init) !void {
     const argv = try init.minimal.args.toSlice(init.arena.allocator());
 
     var stdout_buffer: [4096]u8 = undefined;
-    var stdout_writer = std.Io.File.stdout().writer(init.io, &stdout_buffer);
+    var stdout_writer = std.Io.File.stdout().writerStreaming(init.io, &stdout_buffer);
     var out_buffer: [4096]u8 = undefined;
     var out_writer = prefix_writer_init(&out_buffer, "[OUT] ", &stdout_writer.interface);
     var err_buffer: [4096]u8 = undefined;

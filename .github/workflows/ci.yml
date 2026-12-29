@@ -34,6 +34,7 @@ jobs:
           zig build test --summary all
           zig build test -Doptimize=ReleaseSafe --summary all
           zig build examples --summary all
+          sh tests/redirection.sh
           diff -u <(echo "[ 'a' ]") <(zig build run-example-split -- -s - --first a-b-c)
           diff -u <(echo "[ 'a', 'b', 'c' ]") <(./zig-out/bin/string_util split --separator=- a-b-c)
       - name: Compare nested commands with both npm versions

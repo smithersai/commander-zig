@@ -38,7 +38,7 @@ pub fn main(init: std.process.Init) !void {
     try program.check_definition();
 
     var buffer: [4096]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &buffer);
+    var stdout = std.Io.File.stdout().writerStreaming(init.io, &buffer);
     const writer = &stdout.interface;
     var start: usize = 1;
     while (start <= argv.len) {

@@ -28,7 +28,7 @@ pub fn main(init: std.process.Init) !u8 {
     assert(arguments.len > 0);
 
     var stdout_buffer: [4096]u8 = undefined;
-    var stdout_writer = std.Io.File.stdout().writer(init.io, &stdout_buffer);
+    var stdout_writer = std.Io.File.stdout().writerStreaming(init.io, &stdout_buffer);
     const exit_code = try check_coverage(
         init.gpa,
         init.io,

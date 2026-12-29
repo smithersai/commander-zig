@@ -3086,9 +3086,9 @@ const ExitingParse = struct {
 fn run_exiting_parse(exiting_parse: *const ExitingParse) anyerror!void {
     const gpa = testing.allocator;
     var stdout_buffer: [256]u8 = undefined;
-    var stdout_writer = std.Io.File.stdout().writer(testing.io, &stdout_buffer);
+    var stdout_writer = std.Io.File.stdout().writerStreaming(testing.io, &stdout_buffer);
     var stderr_buffer: [256]u8 = undefined;
-    var stderr_writer = std.Io.File.stderr().writer(testing.io, &stderr_buffer);
+    var stderr_writer = std.Io.File.stderr().writerStreaming(testing.io, &stderr_buffer);
     const stdout = &stdout_writer.interface;
 
     var program: Command = .{

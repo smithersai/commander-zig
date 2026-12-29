@@ -70,8 +70,8 @@ pub fn main(init: std.process.Init) !void {
     const argv = try init.minimal.args.toSlice(init.arena.allocator());
     var out_buffer: [1024]u8 = undefined;
     var err_buffer: [1024]u8 = undefined;
-    var out = std.Io.File.stdout().writer(init.io, &out_buffer);
-    var err = std.Io.File.stderr().writer(init.io, &err_buffer);
+    var out = std.Io.File.stdout().writerStreaming(init.io, &out_buffer);
+    var err = std.Io.File.stderr().writerStreaming(init.io, &err_buffer);
     var app: cli.Command = .{};
     defer app.deinit(init.gpa);
     app.output = .{ .out = &out.interface, .err = &err.interface };
@@ -112,9 +112,9 @@ pub fn main(init: std.process.Init) !void {
     const argv = try init.minimal.args.toSlice(init.arena.allocator());
 
     var stdout_buffer: [4096]u8 = undefined;
-    var stdout_writer = std.Io.File.stdout().writer(init.io, &stdout_buffer);
+    var stdout_writer = std.Io.File.stdout().writerStreaming(init.io, &stdout_buffer);
     var stderr_buffer: [4096]u8 = undefined;
-    var stderr_writer = std.Io.File.stderr().writer(init.io, &stderr_buffer);
+    var stderr_writer = std.Io.File.stderr().writerStreaming(init.io, &stderr_buffer);
 
     var program: commander.Command = .{};
     defer program.deinit(gpa);
