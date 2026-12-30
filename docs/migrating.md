@@ -16,15 +16,15 @@ For information about terms used in this document see: [terminology](terminology
 
 ## Add the dependency
 
-While the program and this library change together, take the library from a checkout beside the program, so each change to the library is picked up on the next build:
+Clone the library into a sibling directory named `commander-zig`. Add the local path to the program’s `build.zig.zon` so the next build picks up changes in that checkout.
 
 ```zig
 .dependencies = .{
-    .commander = .{ .path = "../commander" },
+    .commander = .{ .path = "../commander-zig" },
 },
 ```
 
-Once the library is settled, lock it to a commit instead, as the [README](../README.md#installation) shows with `zig fetch --save`. In both cases, `build.zig` imports the `commander` module into every module that uses it: the program, and its test module when the tests build commands.
+Follow [Use the library in a project](../README.md#use-the-library-in-a-project) to import the module, test a local change and pin the dependency to a published commit. In `build.zig`, add the `commander` import to each module that uses it. Include the test module when tests build commands.
 
 ## Replace the old port in one change
 

@@ -84,6 +84,18 @@ pub fn main(init: std.process.Init) !void {
 
 Run `zig build run -- -n Ada` and expect `Hello, Ada!` on stdout. Change `Hello,` to `Welcome,` in the program and run `zig build run -- --name=Ada`. Expect `Welcome, Ada!`. Restore the original source and repeat the first command to verify the rollback.
 
+### Pin the dependency
+
+A local path follows uncommitted changes. To share a reproducible build, first ensure the sibling checkout is clean and its commit is published in `smithersai/commander-zig`. From `greeting`, remove the local `.commander` entry from `build.zig.zon`, leaving the `.dependencies` block in place. Then run these commands.
+
+```sh
+rev=$(git -C ../commander-zig rev-parse HEAD)
+zig fetch --save=commander "https://github.com/smithersai/commander-zig/archive/$rev.tar.gz"
+zig build run -- -n Ada
+```
+
+Expect `Hello, Ada!` again. Review and commit the new URL and hash in the consumer’s `build.zig.zon`. The `build.zig` import stays the same. To resume local development, replace the URL and hash entry with the earlier `.path` entry and rebuild.
+
 If Zig cannot find the module, check the sibling directory and the module name in both build files. A change of compiler can also require rebuilding the executable. To remove this example, leave the scratch project, remove only the `greeting` directory you created, and return to `commander-zig`.
 
 ## Compatibility
@@ -240,11 +252,12 @@ More samples can be found in the [examples](examples/) directory. `zig build exa
 
 ## Testing
 
-From the repository root, run the native suite in both modes and the independent parser comparison.
+From the repository root, run the native suite, the migration walkthrough and the independent parser comparison. The walkthrough creates a temporary sibling checkout layout, builds the README example and tests the edit and rollback.
 
 ```sh
 zig build test --summary all
 zig build test -Doptimize=ReleaseSafe --summary all
+node tests/migration.mjs
 npm ci --prefix tests/parity --ignore-scripts --no-fund --no-audit
 zig build parity
 ```
